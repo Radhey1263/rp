@@ -1,0 +1,113 @@
+﻿@{
+    ViewData["Title"] = "Edit Student";
+}
+
+<div class="container mt-4">
+    <h2>Edit Student</h2>
+    <p id="message"></p>
+
+    <input type="hidden" id="id" />
+
+    Name: <input type="text" id="name" class="form-control mb-2">
+    Email: <input type="email" id="email" class="form-control mb-2">
+    Mobile: <input type="text" id="mobile" class="form-control mb-2">
+    Age: <input type="number" id="age" class="form-control mb-2">
+    City:
+    <select id="city" class="form-control mb-2">
+        <option value="">Select City</option>
+        <option>Ahmedabad</option>
+        <option>Surat</option>
+        <option>Vadodara</option>
+    </select>
+
+    Gender:
+    <input type="radio" name="gender" value="Male"> Male
+    <input type="radio" name="gender" value="Female"> Female
+    <br><br>
+
+    Hobbies:
+    <input type="checkbox" name="hobby" value="Reading"> Reading
+    <input type="checkbox" name="hobby" value="Sports"> Sports
+    <input type="checkbox" name="hobby" value="Music"> Music
+    <br><br>
+
+    <button class="btn btn-primary" onclick="updateStudent()">Update</button>
+    <a href="/Student/Index" class="btn btn-secondary">Back</a>
+</div>
+
+@section Scripts {
+    <script>
+        var apiUrl = "http://localhost:5290/api/Student";
+        var id = window.location.pathname.split("/").pop();
+
+        // LOAD DATA
+        $(document).ready(function () {
+            $.ajax({
+                url: apiUrl + "/" + id,
+                type: "GET",
+                success: function (s) {
+                    $("#id").val(s.id);
+                    $("#name").val(s.fullName);
+                    $("#email").val(s.email);
+                    $("#mobile").val(s.mobileNumber);
+                    $("#age").val(s.age);
+                    $("#city").val(s.city);
+
+                    $("input[name='gender'][value='" + s.gender + "']").prop("checked", true);
+
+                    if (s.hobby) {
+                        s.hobby.split(",").forEach(h => {
+                            $("input[name='hobby'][value='" + h + "']").prop("checked", true);
+                        });
+                    }
+                }
+            });
+        });
+
+        // VALIDATION
+        function validateForm() {
+            var name = $("#name").val().trim();
+            var mobile = $("#mobile").val().trim();
+            var msg = "";
+
+            if (name.length < 3) msg += "Invalid Name<br>";
+            if (!/^[0-9]{10}$/.test(mobile)) msg += "Invalid Mobile<br>";
+            if ($("#age").val() < 18) msg += "Must be 18+<br>";
+            if (!$("#city").val()) msg += "Select City<br>";
+            if (!$("input[name='gender']:checked").val()) msg += "Select Gender<br>";
+            if ($("input[name='hobby']:checked").length === 0) msg += "Select Hobby<br>";
+
+            $("#message").html(msg).css("color", "red");
+            return msg === "";
+        }
+
+        // UPDATE
+        function updateStudent() {
+            if (!validateForm()) return;
+
+            var hobbies = [];
+            $("input[name='hobby']:checked").each(function () { hobbies.push($(this).val()); });
+
+            var student = {
+                id: $("#id").val(),
+                fullName: $("#name").val(),
+                email: $("#email").val(),
+                mobileNumber: $("#mobile").val(),
+                city: $("#city").val(),
+                gender: $("input[name='gender']:checked").val(),
+                age: $("#age").val(),
+                hobby: hobbies.join(",")
+            };
+
+            $.ajax({
+                url: apiUrl + "/" + student.id,
+                type: "PUT",
+                contentType: "application/json",
+                data: JSON.stringify(student),
+                success: function () {
+                    $("#message").html("✅ Updated successfully").css("color", "green");
+                }
+            });
+        }
+    </script>
+}

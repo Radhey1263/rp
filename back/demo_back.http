@@ -1,0 +1,6 @@
+@demo_back_HostAddress = http://localhost:5290
+
+GET {{demo_back_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

@@ -1,0 +1,84 @@
+﻿@{
+    ViewData["Title"] = "Student List";
+}
+
+<div class="container mt-4">
+    <h2>Student List <a href="/Student/Create" class="btn btn-success btn-sm">+ Add Student</a></h2>
+    <p id="message"></p>
+
+    Search: <input type="text" id="searchText" placeholder="Search by name...">
+    City:
+    <select id="cityFilter">
+        <option value="">All Cities</option>
+        <option>Ahmedabad</option>
+        <option>Surat</option>
+        <option>Vadodara</option>
+    </select>
+    <br><br>
+
+    <table class="table table-bordered">
+        <tr>
+            <th>Full Name</th>
+            <th>Email</th>
+            <th>Mobile</th>
+            <th>City</th>
+            <th>Action</th>
+        </tr>
+        <tbody id="studentTable"></tbody>
+    </table>
+</div>
+
+@section Scripts {
+    <script>
+        var apiUrl = "http://localhost:5290/api/Student";
+
+        // LOAD STUDENTS
+        function loadStudents() {
+            $.ajax({
+                url: apiUrl + "/filter",
+                type: "GET",
+                data: {
+                    search: $("#searchText").val(),
+                    city: $("#cityFilter").val()
+                },
+                success: function (data) {
+                    var rows = "";
+                    data.forEach(s => {
+                        rows += `<tr>
+                            <td>${s.fullName}</td>
+                            <td>${s.email}</td>
+                            <td>${s.mobileNumber}</td>
+                            <td>${s.city}</td>
+                            <td>
+                                <a href="/Student/Edit/${s.id}" class="btn btn-warning btn-sm">Edit</a>
+                                <button class="btn btn-danger btn-sm" onclick="deleteStudent(${s.id})">Delete</button>
+                            </td>
+                        </tr>`;
+                    });
+                    $("#studentTable").html(rows || "<tr><td colspan='5'>No records found</td></tr>");
+                }
+            });
+        }
+
+        // DELETE
+        function deleteStudent(id) {
+            if (!confirm("Are you sure?")) return;
+            $.ajax({
+                url: apiUrl + "/" + id,
+                type: "DELETE",
+                success: function () {
+                    $("#message").text("Deleted successfully").css("color", "green");
+                    loadStudents();
+                }
+            });
+        }
+
+        // EVENTS
+        $(document).ready(function () {
+            loadStudents();
+            $("#searchText, #cityFilter").on("keyup change", function () {
+                loadStudents();
+            });
+        });
+    </script>
+}
